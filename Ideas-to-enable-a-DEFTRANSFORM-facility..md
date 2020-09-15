@@ -13,7 +13,7 @@ OR
 In current cleavir, even an optimization like this is hopeless since
 we can't leverage information about the standard library.
 
-* How do we do known functions in Cleavir, in a client independent way?
+== How do we do known functions in Cleavir, in a client independent way?
 We need a way to mark calls as being known calls in the IR, so that
 something like `deftransform' can fire during BIR optimize.
 
@@ -25,7 +25,7 @@ to make these known function attributes client independent.
 Python has a bunch of known function attributes. We can adopt most of
 them profitably I think.
 
-* How to actually do the above optimization, given the database?
+== How to actually do the above optimization, given the database?
 At first, we have the initial BIR for
 (if (not x) 1 2)
 
@@ -53,7 +53,7 @@ outer continuation _ in the outer (not _). So basically (not (not <e>))
 this to <e>. This is exactly how Python implements this
 transform for (- (- <e>)).
 
-* When do these data driven transforms actually fire?
+== When do these data driven transforms actually fire?
 So now you might wonder when BIR-OPTIMIZE-IF and the transform for NOT
 in the preceding discussion might fire. In Python, it's
 simple. There's a function called IR1-OPTIMIZE that just runs a grab
