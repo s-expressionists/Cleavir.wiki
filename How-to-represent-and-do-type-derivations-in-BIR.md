@@ -36,6 +36,6 @@ Especially since you can have SETQ on a lexical variable, a slot for type inform
 
 So what should `(the fixnum <var x>)` and `(declare (fixnum <var x>))` do?
 
-In BIR lexical variable references are represented like this `<linear-datum e>` = `(REF <var x>)`. Therefore when we declare the type of a lexical variable to be FIXNUM, this should be treated as saying the linear-datums of all REFs in the scope of that declaration should have an ASSERTED-TYPE of fixnum. Similarly, `(the fixnum <var x>)` just asserts that the linear datum of the `(REF <var x>)` instruction should have type fixnum.
+In BIR lexical variable references are represented like this `<linear-datum e>` = `(REF <var x>)`. Therefore when we declare the type of a lexical variable to be FIXNUM, this should be treated as saying the linear-datums of all REFs in the scope of that declaration should have an ASSERTED-TYPE of fixnum. Similarly, `(the fixnum <var x>)` just asserts that the linear datum of the `(REF <var x>)` instruction should have type fixnum. And the role of global flow analysis for lexical variable types is to supply the derived-type slot of the linear-datum for the REF instruction.
 
 This pretty much covers everything I think.
