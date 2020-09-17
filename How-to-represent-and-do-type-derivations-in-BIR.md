@@ -1,6 +1,6 @@
 Following some ideas of Python and previous experience writing type inference in HIR, I have the following suggestions for how to get Python-like compile-time type inference effects that enables compile time type checking, notes, and fine grain policy control.
 
-The IR types that carry type information will be linear-datum and lexical-variable. Let's focus on linear-datum first because this participates in local type propagation and is the basis for passing type information around leveraging CL standard library function semantics.
+The IR types that participate in type information will be linear-datum and lexical-variable, but in different ways. Let's focus on linear-datum first because this participates in local type propagation and is the basis for passing type information around leveraging CL standard library function semantics. (This is also what is currently highly lacking in HIR).
 
 Linear-datum should have two slots that carry CTYPEs (compiler representations of full lisp types that have a client independent interface), namely
 
@@ -8,13 +8,13 @@ ASSERTED-TYPE and
 DERIVED-TYPE
 .
 
-Basically, the asserted-type slot is type information asserted and supplied by the user, for example through the use of THE. Therefore (the fixnum <e>) will simply annotate <e>'s linear datum with the fixnum ctype.
+Basically, the asserted-type slot is type information asserted and supplied by the user, for example through the use of THE. Therefore `(the fixnum <e>)` will simply annotate `<e>`'s linear datum with the fixnum ctype.
 
 Derived type is slightly different. This is what the compiler PROVES about the type of a linear-datum, using the asserted and derived types of its inputs. For example, let
 
-<g> = `(+ (the (mod 32) <e>) (the (mod 64) <q>))`. Thus with suitable information about the + known function, for example a type deriver given by a deftransform, the compiler derives that the linear datum <g> has type `(mod 96)` with the type infromation on the linear datums <e> and <q>. Now this is good, since now BIR and later IRs can use this derived information about <g> stored in the derived-type slot. You can also detect type conflicts at compile time in the following way:
+`<g> = (+ (the (mod 32) <e>) (the (mod 64) <q>))`. Thus with suitable information about the + known function, for example a type deriver given by a deftransform, the compiler derives that the linear datum `<g>` has type `(mod 96)` with the type information on the linear datums `<e>` and `<q>`. Now this is good, since now BIR and later IRs can use this derived information about `<g>` stored in the derived-type slot. You can also detect type conflicts at compile time in the following way:
 
-Suppose we have the same expression <g> but it is wrapped in (the char <g>). The compiler has proven that <g> has type `mod 96` but now we are asserting that it has type char. This is a compile-time type conflict! The compiler can emit a note about how the asserted type differs from the derived type, like in Python.
+Suppose we have the same expression `<g>` but it is wrapped in `(the char <g>)`. The compiler has proven that `<g>` has type `(mod 96)` but now we are asserting that it has type char. This is a compile-time type conflict! The compiler can emit a note about how the asserted type differs from the derived type, like in Python.
 
 You can also see how policy plays a role. With derived types, you never need to emit a type check because this is the type PROVEN by the compiler, even on extremely high safety. However, for linear-datums where the asserted type is narrower than the derived type, (more precisely, cases where `(type-intersect DERIVED-TYPE (type-complement ASSERTED-TYPE))` is BOTTOM), on high safety a runtime type check must be emitted for that operation corresponding to the linear-datum.
 
