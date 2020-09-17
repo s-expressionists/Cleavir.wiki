@@ -16,7 +16,7 @@ Derived type is slightly different. This is what the compiler PROVES about the t
 
 Suppose we have the same expression <g> but it is wrapped in (the char <g>). The compiler has proven that <g> has type `mod 96` but now we are asserting that it has type char. This is a compile-time type conflict! The compiler can emit a note about how the asserted type differs from the derived type, like in Python.
 
-You can also see how policy plays a role. With derived types, you never need to emit a type check because this is the type PROVEN by the compiler, even on extremely high safety. However, for linear-datums where the asserted type is narrower than the derived type, (more precisely, cases where (type-intersect DERIVED-TYPE (type-complement ASSERTED-TYPE)) is BOTTOM), on high safety a runtime type check must be emitted for that operation corresponding to the linear-datum.
+You can also see how policy plays a role. With derived types, you never need to emit a type check because this is the type PROVEN by the compiler, even on extremely high safety. However, for linear-datums where the asserted type is narrower than the derived type, (more precisely, cases where `(type-intersect DERIVED-TYPE (type-complement ASSERTED-TYPE))` is BOTTOM), on high safety a runtime type check must be emitted for that operation corresponding to the linear-datum.
 
 So for linear datums, type derivation is rather straightforward, and you get a lot of bang for buck with type derivation functions for known functions like +, - etc.
 
