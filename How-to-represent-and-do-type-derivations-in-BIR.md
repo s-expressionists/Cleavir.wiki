@@ -34,8 +34,8 @@ Lexical variables are interesting. Lexical variables should not get any type slo
 
 Especially since you can have SETQ on a lexical variable, a slot for type information for the lexical variable doesn't make much sense. This is why lexical variable type information needs to participate in /global flow analysis/. This is what Python calls constraint propagation, which is pushing the types of lexical variables around, and what I'll call global type derivation, as opposed to local type derivation on expression temporaries represented by linear-datum. You have to do global flow analysis to figure out the type information of a lexical variable at the relevant control points. This is alleviated somewhat with SSA variables (those lexical variables without setq) because you don't need to keep track of kill sets. Python punts on SETQ'd lexical variables but we can do better if we (optionally) convert to SSA.
 
-So what should (the fixnum <var x>) and (declare (fixnum <var x>)) do?
+So what should `(the fixnum <var x>)` and `(declare (fixnum <var x>))` do?
 
-In BIR lexical variable references are represented like this <linear-datum e> = (REF <var x>). Therefore when we declare the type of a lexical variable to be FIXNUM, this should be treated as saying the linear-datums of all REFs in the scope of that declaration should have an ASSERTED-TYPE of fixnum. Similarly, (the fixnum <var x>) just asserts that the linear datum of the (REF <var x>) instruction should have type fixnum.
+In BIR lexical variable references are represented like this `<linear-datum e>` = `(REF <var x>)`. Therefore when we declare the type of a lexical variable to be FIXNUM, this should be treated as saying the linear-datums of all REFs in the scope of that declaration should have an ASSERTED-TYPE of fixnum. Similarly, `(the fixnum <var x>)` just asserts that the linear datum of the `(REF <var x>)` instruction should have type fixnum.
 
 This pretty much covers everything I think.
