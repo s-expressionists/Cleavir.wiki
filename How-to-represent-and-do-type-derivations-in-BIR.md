@@ -20,7 +20,7 @@ You can also see how policy plays a role. With derived types, you never need to 
 
 So for linear datums, type derivation is rather straightforward, and you get a lot of bang for buck with type derivation functions for known functions like +, - etc.
 
-== What about lexical variables? ==
+## What about lexical variables?
 Lexical variables are interesting. Lexical variables should not get any type slots attached to them, since we can assert different types at different control points for variables. For example, you could have
 
 ``
