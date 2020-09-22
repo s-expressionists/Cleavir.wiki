@@ -5,3 +5,32 @@ We need to do some form of local analysis somewhere that can help us determine t
 This kind of non-external function is very important to optimize because it frequently occurs. A non-external function which closes over values has no upward funargs by definition, meaning that the compiler can simply make it into a closure by adding extra arguments to the non-external function and passing the closed value at the caller site, thereby eliminating any need to close over the value. This is also a canonical representation since now the closure value is represented just like a function argument and can be optimized as such, with its types propagated through the caller arguments to the function formals. Plus, no allocation needs to be done. This is extremely desirable, and we can also choose local call conventions.
 
 Actually, even if there is an external reference to the function, even though we do need to allocate an external entry point, the other local calls can still go through the function with augmented arguments for the closure. The external entry point can simply fetch from the closure vector and then tail call to the function body with the closure argument supplied. Again, this is entirely in the interest of keeping things canonical and allowing closure values to get optimized by the normal mechanism in the case of internal (non-external) calls.
+
+Here is an example:
+
+#+BEGIN_SRC lisp
+(defun f (x)
+  (labels ((g (y)
+             (+ x y)))
+    (print (g 7))
+    #'g)))
+#+END_SRC
+
+Here is what the component structure would look like:
+
+COMPONENT
+  FUNCTION F-XEP (nargs x):
+    check correct args 
+    tail call F (x)
+  FUNCTION G-XEP (nargs y):
+    check correct args
+    fetch closure value for x from XEP closure vector
+    tail call G (y, x)
+  FUNCTION G (y, x):
+    tail call + (y x)
+  FUNCTION F (x)
+    %t = call g (y x)
+    call print %t
+    enclose #'G-XEP
+
+As you can see, G needs a XEP because it could be potentially called externally. But the other call of G is totally cool to avoid allocating a closure and use argument passing with local call convention and no argument checking.
