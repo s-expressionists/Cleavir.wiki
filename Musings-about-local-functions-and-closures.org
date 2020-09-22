@@ -18,6 +18,7 @@ Here is an example:
 
 Here is what the component structure would look like:
 
+#+BEGIN_SRC
 COMPONENT
   FUNCTION F-XEP (nargs x):
     check correct args 
@@ -32,5 +33,6 @@ COMPONENT
     %t = call g (y x)
     call print %t
     enclose #'G-XEP
+#+END_SRC
 
 As you can see, G needs a XEP because it could be potentially called externally. But the other call of G is totally cool to avoid allocating a closure and use argument passing with local call convention and no argument checking.
