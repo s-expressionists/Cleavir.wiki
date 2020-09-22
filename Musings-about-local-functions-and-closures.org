@@ -32,7 +32,8 @@ COMPONENT
   FUNCTION F (x)
     %t = call g (y x)
     call print %t
-    enclose #'G-XEP
+    %m = enclose #'G-XEP [var X]
+    return %m
 #+END_SRC
 
-As you can see, G needs a XEP because it could be potentially called externally. But the other call of G is totally cool to avoid allocating a closure and use argument passing with local call convention and no argument checking.
+As you can see, G needs a XEP because it could be potentially called externally. But the other call of G is totally cool to avoid reading from a closure and use argument passing with local call convention and no argument checking.
