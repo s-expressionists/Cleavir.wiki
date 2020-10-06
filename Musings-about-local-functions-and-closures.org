@@ -47,7 +47,7 @@ CMUCL does closure allocation "on-demand", i.e. a closure is created on each fun
              x))
     (declare (notinline eq))
     (print (eq #'f #'f))))
-#-BEGIN_SRC lisp
+#+END_SRC
 
 where the equality test fails because two different closure objects get consed. However, while this issue arises, if it were legal to do this, we'd get:
 - no need to close over closures
