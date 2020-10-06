@@ -37,3 +37,18 @@ COMPONENT
 #+END_SRC
 
 As you can see, G needs a XEP because it could be potentially called externally. But the other call of G is totally cool to avoid reading from a closure and use argument passing with local call convention and no argument checking.
+
+* Allocation of closures
+CMUCL does closure allocation "on-demand", i.e. a closure is created on each function reference. However, this can lead to the following issue...
+
+(defun test-case (x)
+  (labels ((f ()
+             x))
+    (declare (notinline eq))
+    (print (eq #'f #'f))))
+
+where the equality test fails because two different closure objects get consed. However, while this issue arises, if it were legal to do this, we'd get:
+- no need to close over closures
+- no need to always cons closures if the reference is conditionalized
+
+We'd like to get these advantages without losing object identity somehow...
