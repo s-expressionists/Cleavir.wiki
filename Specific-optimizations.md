@@ -92,7 +92,7 @@ Similar to `funcall`, plus: may be rewritable as a more conventional call if the
 
 ### multiple-value-prog1
 
-In cases where the result of `multiple-value-prog`` only needs a fixed number of values, there is no need to cons a variable amount of space.
+In cases where the result of `multiple-value-prog1` only needs a fixed number of values, there is no need to cons a variable amount of space.
 
 ### values
 
