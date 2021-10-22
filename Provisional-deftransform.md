@@ -15,7 +15,7 @@ Currently the attributes object has only two components: A set of flags, and a l
 * Clients should be able to add more things as attributes
 * Parameter-specific attributes
 * Type derivation information (e.g. something that can determine that adding two floats gets you another float)
-* Improve flow merger (e.g. `(if #'+ #'-)` could still be inferred as returning a float if given two floats)
+* Improve flow merger (e.g. `(if test #'+ #'-)` could still be inferred as returning a float if given two floats)
 
 ## Transforms
 
