@@ -1,3 +1,5 @@
+Cleavir provides components for an optimizing compiler. While these components are individually documented (to varying extents), the Lisp implementor using Cleavir may find useful an overall view of how these systems interact to facilitate optimization.
+
 (This is a work in progress. Most of this is only partially implemented so far, and/or is yet to be ported/generalized to Cleavir from where I originally wrote it in Clasp. Eventually I would like this to be the nucleus of a manual or chapter of a manual.)
 
 # Frontend
@@ -42,6 +44,8 @@ For global function calls, Cleavir needs to know something about them to perform
 
 Known information can also include other information useful to the optimizer. At present this information consists of binary flags. Flags include flushability, meaning that calls to a function can be deleted if their results are unused; `dyn-call`, meaning that any functional arguments are only called in a dynamic environment substantially identical to the call itself; and `note-call`, meaning that if calls to this function are not eliminated by optimization the compiler should issue the programmer a note about it.
 
+Known information is attached in the BIR to function data, and not to calls. This allows Cleavir to have some information in cases like `(funcall (if x #'+ #'-) ...)` or just `(let ((f #'+)) ... (funcall f ...))`, but does entail some extra work flowing the information around.
+
 ## Callee Transforms
 
 The fundamental form in Lisp is the function call. A critical class of optimizations done by Cleavir concern simple transformations of calls: Transforming a call to a function to a call to a different, more specialized function.
@@ -56,9 +60,17 @@ Cleavir groups these sorts of transformations as "callee transforms", a term I j
 
 During optimization, Cleavir will locate calls to which the transform might apply, and call the transform function. If it returns a lambda expression, this will be compiled into BIR, substituted as the callee, and if possible, interpolated. If it returns a global function name, this will replace the callee. And if the transform, declines nothing will be done. Cleavir may try callee transforms any number of times on the same call, so as with macro functions, callee transform functions should not have or rely on side effects.
 
+## Multiple Values
+
+BIR allows its data to contain an arbitrary number of Lisp multiple values. A form like `(foo (bar))` will be compiled to have the output of `bar` feeding directly into the call to `foo` without any "take primary value" or similar operator interposed. This greatly simplifies optimization (e.g., if some transformation for `foo` wants to know if its argument comes from a call to `bar`, that is obvious) but is a bit tricky with respect to Lisp semantics. AST-to-BIR is careful to never generate code that requires multiple values "in flight" at once without special instructions being placed for that purpose (e.g. `multiple-value-prog1` will become a `save-values` instruction).
+
+One important aspect of this pervasive multiple values attitude is that calls can be treated as having one input (of multiple values) and one output (of multiple values), like some more functional programming languages. For example, a transform that applies to `*` calls with two double-float arguments would check that the type of the arguments is a subtype of `(values double-float double-float &rest nil)`, rather than that it has two arguments and both are subtypes of `double-float`. These are more or less the same statement, but the former phrasing means the transform could apply just as well to a multiple value call. It is therefore strongly recommended that clients implement `apply` as `multiple-value-call` (i.e. `(apply a b c d)` => `(multiple-value-call a (values b) (values c) (values-list d))`) to take full advantage of optimizations.
+
 ## Analysis
 
-TODO!
+Cleavir's analysis phases will generally annotate the BIR data with inferred information, which can then be used to direct transformations. For example, type inference will annotate each datum with its inferred type.
+
+TODO: Particular analyses
 
 Done (well, sorta) but not described: Type inference
 
@@ -96,32 +108,10 @@ Operations with the semantics of function calls (that is: all of their arguments
 
 For flexibility and modularity, Cleavir tries not to require or expose primops before the backend level, so that the middle end only needs to know about function calls. It also does not define any primops, or require any that clients need to implement, on the theory that the selection of primops is too client-dependent. But in the backend using function calls for all operations would be ruinous for performance, and Cleavir does provide hooks to the client so that it can define primops that Cleavir can use.
 
-Each primop has a specification of the rtypes (see above) of its inputs and outputs, and a _translation_ specification. Translation is the term for Cleavir replacing calls with primops.
+Each primop has a specification of the rtypes (see above) of its inputs and outputs, and a _translation_ specification. Each primop definition can specify zero or more translations from higher level code. A translation is a known function (see above)'s name, and specifications for the types of inputs and outputs (n.b. would other analyses be useful here? I can't think of any). For example, a `single-float-*` primop may specify that it can be translated from `(* t single-float single-float)`, i.e. calls to `*` taking two single floats as arguments and returning a value of unspecified type. When Cleavir finds such calls, its translation phase will replace them with a use of the primop and eliminate the global function lookup.
 
-Each primop definition can specify zero or more translations from higher level code. A translation is a known function (see above)'s name, and specifications for the types of inputs and outputs (n.b. would other analyses be useful here? I can't think of any). For example, a `single-float-*` primop may specify that it can be translated from `(* t single-float single-float)`, i.e. calls to `*` taking two single floats as arguments and returning a value of unspecified type. When Cleavir finds such calls, its translation phase will replace them with a use of the primop and eliminate the global function lookup.
+## Argvecs
 
-# deleted
+Some Lisp implementations find it useful to optimize certain uses of `&rest` arguments so that they do not need to be consed as actual lists. For example, a function like `(lambda (&rest r) (dolist (a r) (print a)))` could be compiled in such a way that `r` is a stack-allocated vector (which we call an 'argvec") rather than an actual heap-allocated list, and so that the `dolist` simply iterates over this vector. This is very dependent on the client's calling conventions, but Cleavir does have a phase available for determining whether this optimization could apply and applying it.
 
-Besides making control flow very obvious, another important quality of BIR is that it uses SSA and/or linear data when possible. A datum is "SSA" if it is only statically assigned in one place in the program, and "linear" if it is only statically used in one place. These properties are both very useful for the optimizer as they make things simpler for it: if a datum is only used once it can be coherently annotated with information localized to the control point in which it is used, and so on.
-
-To illustrate BIR and these properties of data, here is the somewhat simplified disassembly of the initial (unoptimized) BIR for the function `(lambda (x) (loop (print x)))`:
-
-```
--------module-------
-constants: (print nil)
-function (lambda (x)) (x)
-    with environment ()
-    with start iblock (lambda (x))-start
-  iblock (lambda (x))-start ():
-    (leti x) -> x-var
-    (jump (tagbody))
-  iblock tagbody ():
-    (constant-fdefinition 'print) -> print
-    (readvar x-var) -> x-0
-    (call print x-0) -> 1
-    (jump (tagbody))
-```
-
-The iblocks consist of instructions with inputs and outputs. For example, `(call print x-0) -> 1` represents an instruction of class `call`, which takes as inputs data called `print` and `x-0`, and outputs one datum called `1`.
-
-The `leti` instruction binds a datum of class `variable` to the argument `x`, and this variable is then read within the loop by `readvar`. Variables are used to represent source variables, which may of course be assigned and read any number of times. Cleavir creates a separate datum, `x-0`, for the reading of the variable. This datum is only assigned once (by the `readvar`) and used once (by the `call`). The latter is only "single" in a static sense - at runtime, the variable will be read once for each iteration of the loop. The variable also means that function arguments like `x` can be both SSA and linear, as any multiple writes and reads are localized to the variable instead.
+Cleavir can take a `&rest` argument's BIR datum representation and trace how it is used. If all uses are "argvecable" (name needs workshopping), meaning they are amenable instructions or calls to amenable functions as defined by the client, and all definitions of the variable trace back to the `&rest` list, Cleavir can transform the calls and instructions into other argvec-based primops and instructions, and mark the data as having an `argvec` rtype.
